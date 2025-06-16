@@ -4,6 +4,8 @@ import { prisma } from "./db/prisma";
 
 import { compareSync } from "bcryptjs";
 import CredentialProvider from "next-auth/providers/credentials";
+import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
 
 export const config = {
   pages: {
@@ -85,6 +87,26 @@ export const config = {
       }
 
       return token; // Ensure the token is returned
+    },
+    authorized: ({ request, auth }: any) => {
+      // Check for session cart cookie
+      if (!request.cookies.get("sessionCartId")) {
+        //generate a new session cart ID
+        const sessionCartId = crypto.randomUUID();
+        // clone the request headers
+        const newRequestHeaders = new Headers(request.headers);
+        const response = NextResponse.next({
+          request: {
+            headers: newRequestHeaders,
+          },
+        });
+        // Set the sessionCartId cookie
+        response.cookies.set({
+          name: "sessionCartId",
+          value: sessionCartId,
+        });
+        return response; // Return the response with the new cookie
+      } else return true; // Allow access if sessionCartId exists}
     },
   },
 };
